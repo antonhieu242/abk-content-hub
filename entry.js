@@ -21,7 +21,7 @@
       const channel=document.getElementById('tlMatcherChannel');
       const option=channel&&Array.from(channel.options).find(o=>o.value.toLowerCase().includes(idea.channel.toLowerCase()));
       if(idea.channel&&option)channel.value=option.value;
-      runTimelineMatcher();
+      runTimelineMatcher();const matcher=document.getElementById('abkMatcher');if(matcher)matcher.open=true;
       let panel=document.getElementById('masterContentContext');
       if(!panel){panel=document.createElement('section');panel.id='masterContentContext';input.closest('.grid').before(panel);}
       panel.style='background:#f0fdf7;color:#163e32;border:1px solid #66bd99;border-radius:14px;padding:18px;margin:14px 0';panel.replaceChildren();

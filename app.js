@@ -32,10 +32,11 @@ async function api(path,init={}){
  const token=await access();const r=await fetch(BASE+'/functions/v1/hub-api'+path,{...init,headers:{apikey:KEY,Authorization:'Bearer '+token,'Content-Type':'application/json'}});
  if(r.status===401){clear();throw Error('Phiên đăng nhập đã hết. Hãy đăng nhập lại.');}return r;
 }
-function clear(){document.title='ABK Content Hub · Đăng nhập';authEpoch++;session=null;try{sessionStorage.removeItem(AUTH_SLOT);localStorage.removeItem(AUTH_SLOT)}catch{}bridgeKey='';frame.srcdoc='';frame.hidden=true;$('bar').hidden=true;$('login').hidden=false;$('account').close();legacy={};legacyFailed=false;}
+function clear(){document.body.classList.remove('abk-shell-active');document.title='ABK Content Hub · Đăng nhập';authEpoch++;session=null;try{sessionStorage.removeItem(AUTH_SLOT);localStorage.removeItem(AUTH_SLOT)}catch{}bridgeKey='';frame.srcdoc='';frame.hidden=true;$('bar').hidden=true;$('login').hidden=false;$('account').close();legacy={};legacyFailed=false;}
 const inline=x=>JSON.stringify(x).replace(/</g,'\\u003c');
 function bridgeScript(initial,key){
  return `(()=>{const channel=${inline(key)},memory=${inline(initial)},pending=new Map();let seq=0;
+ window.ABK_HUB_ACTION=action=>{if(['account','sync','logout'].includes(action))parent.postMessage({channel,type:'ui',action},'*')};
  window.ABK_STORAGE={getItem:k=>Object.hasOwn(memory,k)?memory[k]:null,setItem:(k,v)=>{memory[k]=String(v);parent.postMessage({channel,type:'legacy',data:{...memory}},'*')},removeItem:k=>{delete memory[k];parent.postMessage({channel,type:'legacy',data:{...memory}},'*')}};
  window.fetch=(input,init={})=>new Promise((resolve,reject)=>{const path=typeof input==='string'?input:input.url;if(!/^\\/api\\/(state|brand)(\\/|$)/.test(path)){reject(Error('API không được hỗ trợ'));return}const id=++seq;const timer=setTimeout(()=>{pending.delete(id);reject(Error('Hết thời gian chờ. Hãy tải lại để kiểm tra trạng thái trước khi sửa tiếp.'))},45000);pending.set(id,{resolve,reject,timer});parent.postMessage({channel,type:'api',id,path,method:init.method||'GET',body:init.body},'*')});
  addEventListener('message',e=>{if(e.source!==parent||e.data?.channel!==channel)return;const p=pending.get(e.data.id);if(!p)return;clearTimeout(p.timer);pending.delete(e.data.id);if(e.data.error)p.reject(Error(e.data.error));else p.resolve(new Response(e.data.body,{status:e.data.status,headers:{'Content-Type':'application/json'}}))});
@@ -65,12 +66,13 @@ async function boot(showSync=true){
  html=html.replace('<head>','<head><script>'+bridgeScript(legacy,bridgeKey)+'</script>');
  const loadMarker='        const savedDriveLinks = ABK_STORAGE.getItem("abk_hub_drive_links_v1");';
  html=html.replace(loadMarker,'const savedMappings=ABK_STORAGE.getItem("abk_hub_tl_mappings_v1");if(savedMappings){const m=JSON.parse(savedMappings);if(Array.isArray(m))appState.timelineMappings=m;}\n'+loadMarker);
- document.title='ABK Content Hub';
+ document.body.classList.add('abk-shell-active');document.title='ABK Content Hub';
  frame.srcdoc=html;frame.hidden=false;$('bar').hidden=false;$('login').hidden=true;$('identity').textContent=b.session.username;$('accountEmail').textContent=b.session.username+' · '+(b.role==='admin'?'Quản trị':'Biên tập');$('saveStatus').textContent='Đã tải kho trực tuyến';
  if(showSync)masterSync?.ready();
 }
 addEventListener('message',async e=>{
  const m=e.data;if(e.source!==frame.contentWindow||!bridgeKey||m?.channel!==bridgeKey)return;
+ if(m.type==='ui'){if(m.action==='account')$('account').showModal();else if(m.action==='sync')$('masterSyncButton').click();else if(m.action==='logout')$('logout').click();return}
  if(m.type==='account'){$('account').showModal();return}
  if(m.type==='api'){
   if(!/^\/api\/(state|brand)(\/|$)/.test(m.path)||!['GET','PUT'].includes(m.method))return;
