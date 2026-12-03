@@ -47,6 +47,7 @@
           const name=document.createElement('strong');name.textContent=r.title||r.id;card.append(name);
           const info=document.createElement('p');info.textContent=r.id+' · '+(r.channel||'Chưa rõ kênh')+' · Từ khớp: '+hits.join(', ');info.style='font-size:13px';card.append(info);
           const btn=document.createElement('button');btn.textContent='Mở hồ sơ';btn.style='padding:7px 12px;background:#126b50;color:white;border-radius:8px;margin-top:8px';btn.onclick=()=>{switchMainTab('flow');window.Gov.view('library');window.Gov.open(r.id)};card.append(btn);
+          const tree=document.createElement('button');tree.textContent='Xem trên cây nội dung';tree.style=btn.style.cssText+';margin-left:8px';tree.onclick=()=>window.ContentTree?.locateRecord(r.id);card.append(tree);
           results.append(card);
         }
       }
