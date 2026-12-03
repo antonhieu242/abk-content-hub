@@ -32,7 +32,7 @@ async function api(path,init={}){
  const token=await access();const r=await fetch(BASE+'/functions/v1/hub-api'+path,{...init,headers:{apikey:KEY,Authorization:'Bearer '+token,'Content-Type':'application/json'}});
  if(r.status===401){clear();throw Error('Phiên đăng nhập đã hết. Hãy đăng nhập lại.');}return r;
 }
-function clear(){authEpoch++;session=null;try{sessionStorage.removeItem(AUTH_SLOT);localStorage.removeItem(AUTH_SLOT)}catch{}bridgeKey='';frame.srcdoc='';frame.hidden=true;$('bar').hidden=true;$('login').hidden=false;$('account').close();legacy={};legacyFailed=false;}
+function clear(){document.title='ABK Content Hub · Đăng nhập';authEpoch++;session=null;try{sessionStorage.removeItem(AUTH_SLOT);localStorage.removeItem(AUTH_SLOT)}catch{}bridgeKey='';frame.srcdoc='';frame.hidden=true;$('bar').hidden=true;$('login').hidden=false;$('account').close();legacy={};legacyFailed=false;}
 const inline=x=>JSON.stringify(x).replace(/</g,'\\u003c');
 function bridgeScript(initial,key){
  return `(()=>{const channel=${inline(key)},memory=${inline(initial)},pending=new Map();let seq=0;
@@ -60,10 +60,12 @@ async function boot(showSync=true){
  if(window.MasterSync)html=html.replace('</body>','<script>('+window.MasterSync.decorate.toString()+')();</script></body>');
  const route=new URLSearchParams(location.hash.slice(1)),recordId=route.get('id');
  if(route.get('view')==='record'&&recordId&&/^[a-zA-Z0-9_-]{1,150}$/.test(recordId))html=html.replace('</body>','<script>window.addEventListener("DOMContentLoaded",()=>{switchMainTab("flow");Gov.view("library");const id='+inline(recordId)+';if(Gov.recordsSnapshot().some(r=>r.id===id))Gov.open(id);else alert("Không tìm thấy hồ sơ này trong Hub.")},{once:true});</script></body>');
+ html=html.replace(/<div style="position:fixed;bottom:12px;right:12px;[^"]*">Kho trực tuyến[^<]*<a[^>]*>Tài khoản \/ Đăng xuất<\/a><\/div>/,'');
  // Sandbox has an opaque origin. Only a narrowly-scoped message bridge reaches the authenticated API.
  html=html.replace('<head>','<head><script>'+bridgeScript(legacy,bridgeKey)+'</script>');
  const loadMarker='        const savedDriveLinks = ABK_STORAGE.getItem("abk_hub_drive_links_v1");';
  html=html.replace(loadMarker,'const savedMappings=ABK_STORAGE.getItem("abk_hub_tl_mappings_v1");if(savedMappings){const m=JSON.parse(savedMappings);if(Array.isArray(m))appState.timelineMappings=m;}\n'+loadMarker);
+ document.title='ABK Content Hub';
  frame.srcdoc=html;frame.hidden=false;$('bar').hidden=false;$('login').hidden=true;$('identity').textContent=b.session.username;$('accountEmail').textContent=b.session.username+' · '+(b.role==='admin'?'Quản trị':'Biên tập');$('saveStatus').textContent='Đã tải kho trực tuyến';
  if(showSync)masterSync?.ready();
 }
