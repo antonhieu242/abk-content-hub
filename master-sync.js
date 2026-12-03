@@ -26,7 +26,7 @@ window.MasterSync=(()=>{
     if(a.linking)el('p','Sẽ liên kết dòng Sheet với hồ sơ đã có theo Mã hồ sơ Hub.',box);
     for(const w of a.warnings)el('p',w,box).style.color='#9a5b00';
     for(const c of a.changes)el('p',`${c.field}: ${c.before||'(trống)'} → ${c.after||'(trống)'}`,box).style='white-space:pre-wrap;overflow-wrap:anywhere';
-    if(a.extraChanges.length)el('p','Các trường Sheet thay đổi: '+a.extraChanges.join(', '),box);
+    if(a.extraChanges.length){el('strong','Thông tin Sheet được ghi nhận:',box);for(const c of a.fieldChanges||[])el('p',`${c.field}: ${c.before||'(trống)'} → ${c.after||'(trống)'}`,box).style='white-space:pre-wrap;overflow-wrap:anywhere';}
    }
    status.textContent=p.errors.length?'Có lỗi: chưa được cập nhật. Sửa Sheet rồi đọc lại.':'Chưa ghi dữ liệu. Kiểm tra danh sách bên dưới trước khi xác nhận.';
   }
