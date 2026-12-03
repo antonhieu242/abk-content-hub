@@ -46,6 +46,14 @@ async function boot(){
  legacy=b.legacy;legacyRevision=b.legacyRevision;bridgeKey=crypto.randomUUID();legacyFailed=false;
  let html=b.html.replace('__SERVER_STATE__',inline(b.data)).replace('__SERVER_SESSION__',inline(b.session)).replace('__SERVER_BRAND__',inline(b.brand)).replace('__SERVER_ROLE__',inline(b.role));
  html=html.replaceAll('localStorage','ABK_STORAGE').replace('Kho dùng chung trên máy','Kho trực tuyến');
+ // Relocate the existing private price block without duplicating its content or handlers.
+ const priceStart=html.indexOf('      <!-- OFFICIAL ABK PRICE TABLE (3 PACKAGES + ROUGH BUILD) & QUICK QUOTATION TOOL -->');
+ const priceEnd=html.indexOf('      <!-- LIVE CONTENT-TO-TIMELINE MATCHER & DUPLICATE GUARD -->',priceStart);
+ const brainTag='<section id="view-brain" class="hidden space-y-6">';
+ if(priceStart>=0&&priceEnd>priceStart&&priceStart<html.indexOf(brainTag)){
+  const priceBlock=html.slice(priceStart,priceEnd);html=html.slice(0,priceStart)+html.slice(priceEnd);
+  html=html.replace(brainTag,brainTag+'\n'+priceBlock);
+ }
  html=html.replaceAll('Độ gần:', 'Khớp từ khóa:').replaceAll('✅ Chưa trùng lặp — Khuyến nghị triển khai ngay','Chưa thấy trùng theo từ khóa — cần đối chiếu nội dung').replaceAll('Bạn có thể khai thác đầu tiên','Cần kiểm tra thêm trong kho trước khi khai thác');
  if(idea)html=html.replace('</body>','<script>('+window.ABKEntry.open.toString()+')('+inline(idea)+');</script></body>');
  // Sandbox has an opaque origin. Only a narrowly-scoped message bridge reaches the authenticated API.
