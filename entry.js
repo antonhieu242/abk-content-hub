@@ -53,7 +53,7 @@
       search();input.addEventListener('input',search);
       panel.scrollIntoView({block:'start',behavior:'smooth'});
     };
-    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+    if(document.readyState==='loading')window.addEventListener('DOMContentLoaded',start,{once:true});else start();
   }
   const api={parse,open};if(typeof module!=='undefined')module.exports=api;else root.ABKEntry=api;
 })(typeof window!=='undefined'?window:globalThis);
