@@ -4,20 +4,34 @@ const BASE='https://ikurblnjusgjptempxbl.supabase.co';
 const KEY='sb_publishable_ByBhCos3EKikGOD_QIu6Vg_0JD0d9XV'; // Public API key; conveys no Hub access.
 const $=id=>document.getElementById(id),frame=$('hub');
 let session=null,refreshing=null,legacy={},legacyRevision=0,saveQueue=Promise.resolve(),legacyFailed=false,bridgeKey='';
+const AUTH_SLOT='abk-hub-auth-v1';
+let remember=false,authEpoch=0;
+let idea=window.ABKEntry.parse(location.hash);
+function persistSession(){
+ try{const value=JSON.stringify({session,until:Date.now()+7*86400000});sessionStorage.setItem(AUTH_SLOT,value);if(remember)localStorage.setItem(AUTH_SLOT,value);else localStorage.removeItem(AUTH_SLOT);}catch{}
+}
+function restoreSession(){
+ try{const local=localStorage.getItem(AUTH_SLOT),raw=local||sessionStorage.getItem(AUTH_SLOT);if(!raw)return;const saved=JSON.parse(raw);if(saved.until<Date.now()||!saved.session?.refresh_token)return;session=saved.session;remember=!!local;$('remember').checked=remember;}catch{}
+}
+function showIdea(){
+ $('ideaNotice').textContent=idea?'Đăng nhập để kiểm tra: '+idea.q+(idea.title?' — '+idea.title:''):'';
+}
+showIdea();
+addEventListener('hashchange',()=>{idea=window.ABKEntry.parse(location.hash);showIdea();if(session)boot().catch(e=>{$('message').textContent=e.message;});});
 async function auth(path,body,method='POST',token){
  const r=await fetch(BASE+'/auth/v1/'+path,{method,headers:{apikey:KEY,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(body)});
  const value=await r.json().catch(()=>({}));if(!r.ok)throw Error('Không thực hiện được. Kiểm tra email, mật khẩu hoặc thử lại sau.');return value;
 }
 async function access(){
  if(!session)throw Error('Cần đăng nhập lại.');
- if(session.expires_at*1000<Date.now()+60000){if(!refreshing)refreshing=auth('token?grant_type=refresh_token',{refresh_token:session.refresh_token}).then(s=>session=s).finally(()=>refreshing=null);await refreshing;}
+ if(session.expires_at*1000<Date.now()+60000){if(!refreshing){const epoch=authEpoch;const refresh=async()=>{if(remember)restoreSession();if(!session)throw Error('Cần đăng nhập lại.');if(session.expires_at*1000>=Date.now()+60000)return;const s=await auth('token?grant_type=refresh_token',{refresh_token:session.refresh_token});if(epoch!==authEpoch)throw Error('Đã đăng xuất.');session=s;persistSession();};refreshing=(navigator.locks?navigator.locks.request('abk-hub-refresh',refresh):refresh()).finally(()=>refreshing=null);}await refreshing;}
  return session.access_token;
 }
 async function api(path,init={}){
  const token=await access();const r=await fetch(BASE+'/functions/v1/hub-api'+path,{...init,headers:{apikey:KEY,Authorization:'Bearer '+token,'Content-Type':'application/json'}});
  if(r.status===401){clear();throw Error('Phiên đăng nhập đã hết. Hãy đăng nhập lại.');}return r;
 }
-function clear(){session=null;bridgeKey='';frame.srcdoc='';frame.hidden=true;$('bar').hidden=true;$('login').hidden=false;$('account').close();legacy={};legacyFailed=false;}
+function clear(){authEpoch++;session=null;try{sessionStorage.removeItem(AUTH_SLOT);localStorage.removeItem(AUTH_SLOT)}catch{}bridgeKey='';frame.srcdoc='';frame.hidden=true;$('bar').hidden=true;$('login').hidden=false;$('account').close();legacy={};legacyFailed=false;}
 const inline=x=>JSON.stringify(x).replace(/</g,'\\u003c');
 function bridgeScript(initial,key){
  return `(()=>{const channel=${inline(key)},memory=${inline(initial)},pending=new Map();let seq=0;
@@ -32,6 +46,8 @@ async function boot(){
  legacy=b.legacy;legacyRevision=b.legacyRevision;bridgeKey=crypto.randomUUID();legacyFailed=false;
  let html=b.html.replace('__SERVER_STATE__',inline(b.data)).replace('__SERVER_SESSION__',inline(b.session)).replace('__SERVER_BRAND__',inline(b.brand)).replace('__SERVER_ROLE__',inline(b.role));
  html=html.replaceAll('localStorage','ABK_STORAGE').replace('Kho dùng chung trên máy','Kho trực tuyến');
+ html=html.replaceAll('Độ gần:', 'Khớp từ khóa:').replaceAll('✅ Chưa trùng lặp — Khuyến nghị triển khai ngay','Chưa thấy trùng theo từ khóa — cần đối chiếu nội dung').replaceAll('Bạn có thể khai thác đầu tiên','Cần kiểm tra thêm trong kho trước khi khai thác');
+ if(idea)html=html.replace('</body>','<script>('+window.ABKEntry.open.toString()+')('+inline(idea)+');</script></body>');
  // Sandbox has an opaque origin. Only a narrowly-scoped message bridge reaches the authenticated API.
  html=html.replace('<head>','<head><script>'+bridgeScript(legacy,bridgeKey)+'</script>');
  const loadMarker='        const savedDriveLinks = ABK_STORAGE.getItem("abk_hub_drive_links_v1");';
@@ -55,9 +71,13 @@ addEventListener('message',async e=>{
   }).catch(err=>{legacyFailed=true;$('saveStatus').textContent='CHƯA LƯU: '+err.message+' Đăng nhập lại trước khi sửa tiếp.';$('saveStatus').style.color='#a82c32';});
  }
 });
-$('loginForm').onsubmit=async e=>{e.preventDefault();$('loginButton').disabled=true;$('message').textContent='Đang đăng nhập…';try{session=await auth('token?grant_type=password',{email:$('email').value.trim(),password:$('password').value});$('password').value='';await boot();$('message').textContent='';}catch(err){clear();$('message').textContent=err.message;}finally{$('loginButton').disabled=false;}};
+$('loginForm').onsubmit=async e=>{e.preventDefault();$('loginButton').disabled=true;$('message').textContent='Đang đăng nhập…';try{session=await auth('token?grant_type=password',{email:$('email').value.trim(),password:$('password').value});remember=$('remember').checked;$('password').value='';await boot();persistSession();$('message').textContent='';}catch(err){clear();$('message').textContent=err.message;}finally{$('loginButton').disabled=false;}};
 $('logout').onclick=async()=>{const token=session?.access_token;clear();if(token)await auth('logout',{},'POST',token).catch(()=>{});};
 $('accountButton').onclick=()=>$('account').showModal();$('closeAccount').onclick=()=>$('account').close();
 $('passwordForm').onsubmit=async e=>{e.preventDefault();if($('newPassword').value!==$('confirmPassword').value){$('accountMessage').textContent='Hai mật khẩu chưa khớp.';return}try{await auth('user',{password:$('newPassword').value},'PUT',await access());$('passwordForm').reset();$('accountMessage').textContent='Đã đổi mật khẩu.';}catch(err){$('accountMessage').textContent=err.message;}};
-addEventListener('pagehide',clear);addEventListener('beforeunload',e=>{if($('saveStatus').textContent.startsWith('Đang lưu')){e.preventDefault();e.returnValue='';}});
+addEventListener('pagehide',()=>{frame.srcdoc='';});
+addEventListener('pageshow',e=>{if(e.persisted){restoreSession();if(session)boot().catch(()=>{clear();showIdea()});}});
+addEventListener('storage',e=>{if(e.key===AUTH_SLOT&&e.newValue===null&&remember)clear();});
+addEventListener('beforeunload',e=>{if($('saveStatus').textContent.startsWith('Đang lưu')){e.preventDefault();e.returnValue='';}});
+restoreSession();if(session){$('message').textContent='Đang mở Hub…';boot().then(()=>{$('message').textContent='';}).catch(e=>{clear();$('message').textContent=e.message;showIdea();});}
 })();
