@@ -30,7 +30,7 @@
         if(!value)continue;const line=document.createElement('p');line.textContent=label+': '+value;panel.append(line);
       }
       if(idea.source){const back=document.createElement('a');back.href='https://docs.google.com/spreadsheets/d/'+idea.source+'/edit';back.target='_blank';back.rel='noopener noreferrer';back.textContent='Quay lại Master Content ↗';back.style='display:inline-block;margin-top:10px;text-decoration:underline';panel.append(back);}
-      const hint=document.createElement('p');hint.textContent='Đang đối chiếu ý tưởng. Chưa tạo hồ sơ hoặc duyệt sản xuất. Các cột riêng của team vẫn giữ trong Sheet.';hint.style='font-size:13px;margin-top:8px';panel.append(hint);
+      const hint=document.createElement('p');hint.textContent='Đang đối chiếu ý tưởng. Chưa tạo nội dung hoặc duyệt sản xuất. Các cột riêng của team vẫn giữ trong Sheet.';hint.style='font-size:13px;margin-top:8px';panel.append(hint);
       let results=document.getElementById('masterContentLibraryResults');
       if(!results){results=document.createElement('section');results.id='masterContentLibraryResults';panel.after(results);}
       results.style='background:#fff;color:#183d32;padding:18px;border-radius:14px;margin:12px 0';
@@ -39,14 +39,14 @@
         results.replaceChildren();const q=normalize(input.value),words=[...new Set(q.split(' ').filter(w=>w.length>1))];
         const records=window.Gov?.recordsSnapshot?.()||[];
         const matches=records.map(r=>{const title=normalize(r.title),body=normalize(r.body),topic=normalize(r.topic);const hits=words.filter(w=>(title+' '+body+' '+topic).includes(w));return {r,hits,score:(title.includes(q)?20:0)+(body.includes(q)?8:0)+words.filter(w=>title.includes(w)).length*3+hits.length};}).filter(x=>q&&words.length&&x.hits.length>=Math.min(words.length,Math.max(2,Math.ceil(words.length*.6)))).sort((a,b)=>b.score-a.score);
-        const title=document.createElement('h3');title.style='font-weight:800';title.textContent='Đối chiếu kho nội dung: '+matches.length+' hồ sơ liên quan / '+records.length+' hồ sơ';results.append(title);
+        const title=document.createElement('h3');title.style='font-weight:800';title.textContent='Đối chiếu kho nội dung: '+matches.length+' nội dung liên quan / '+records.length+' nội dung';results.append(title);
         const note=document.createElement('p');note.style='font-size:13px;margin:6px 0 12px';note.textContent='Tìm theo từ khóa trong tiêu đề, chủ đề và phần nội dung đã lưu. Đây là mức liên quan, không phải tỷ lệ trùng ý. Tài liệu chỉ có link chưa được đọc tự động.';results.append(note);
         if(!matches.length){const p=document.createElement('p');p.textContent='Chưa tìm thấy kết quả theo từ khóa này. Thử từ đồng nghĩa và xem thêm các mục Timeline bên dưới trước khi quyết định viết mới.';results.append(p);}
         for(const {r,hits}of matches.slice(0,12)){
           const card=document.createElement('div');card.style='border-top:1px solid #dce5df;padding:12px 0';
           const name=document.createElement('strong');name.textContent=r.title||r.id;card.append(name);
           const info=document.createElement('p');info.textContent=r.id+' · '+(r.channel||'Chưa rõ kênh')+' · Từ khớp: '+hits.join(', ');info.style='font-size:13px';card.append(info);
-          const btn=document.createElement('button');btn.textContent='Mở hồ sơ';btn.style='padding:7px 12px;background:#126b50;color:white;border-radius:8px;margin-top:8px';btn.onclick=()=>{switchMainTab('flow');window.Gov.view('library');window.Gov.open(r.id)};card.append(btn);
+          const btn=document.createElement('button');btn.textContent='Xem nội dung';btn.style='padding:7px 12px;background:#126b50;color:white;border-radius:8px;margin-top:8px';btn.onclick=()=>{switchMainTab('flow');window.Gov.view('library');window.Gov.open(r.id)};card.append(btn);
           const tree=document.createElement('button');tree.textContent='Xem trên cây nội dung';tree.style=btn.style.cssText+';margin-left:8px';tree.onclick=()=>window.ContentTree?.locateRecord(r.id);card.append(tree);
           results.append(card);
         }

@@ -60,7 +60,7 @@ async function boot(showSync=true){
  if(idea)html=html.replace('</body>','<script>('+window.ABKEntry.open.toString()+')('+inline(idea)+');</script></body>');
  if(window.MasterSync)html=html.replace('</body>','<script>('+window.MasterSync.decorate.toString()+')();</script></body>');
  const route=new URLSearchParams(location.hash.slice(1)),recordId=route.get('id');
- if(route.get('view')==='record'&&recordId&&/^[a-zA-Z0-9_-]{1,150}$/.test(recordId))html=html.replace('</body>','<script>window.addEventListener("DOMContentLoaded",()=>{switchMainTab("flow");Gov.view("library");const id='+inline(recordId)+';if(Gov.recordsSnapshot().some(r=>r.id===id))Gov.open(id);else alert("Không tìm thấy hồ sơ này trong Hub.")},{once:true});</script></body>');
+ if(route.get('view')==='record'&&recordId&&/^[a-zA-Z0-9_-]{1,150}$/.test(recordId))html=html.replace('</body>','<script>window.addEventListener("DOMContentLoaded",()=>{switchMainTab("flow");Gov.view("library");const id='+inline(recordId)+';if(Gov.recordsSnapshot().some(r=>r.id===id))Gov.open(id);else alert("Không tìm thấy nội dung này trong Hub.")},{once:true});</script></body>');
  html=html.replace(/<div style="position:fixed;bottom:12px;right:12px;[^"]*">Kho trực tuyến[^<]*<a[^>]*>Tài khoản \/ Đăng xuất<\/a><\/div>/,'');
  // Sandbox has an opaque origin. Only a narrowly-scoped message bridge reaches the authenticated API.
  html=html.replace('<head>','<head><script>'+bridgeScript(legacy,bridgeKey)+'</script>');

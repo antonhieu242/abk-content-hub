@@ -7,7 +7,7 @@ window.MasterSync=(()=>{
   const nonce=query.get('nonce')||'';let peer=null,peerOrigin='',snapshot=null,preview=null,busy=false,pending=new Map();
   const dialog=el('dialog');dialog.id='masterSyncDialog';dialog.style='max-width:1100px;width:94vw;max-height:90vh';document.body.append(dialog);
   el('h2','Cập nhật Master Content vào Hub',dialog);
-  el('p','Xem trước → kiểm tra các thay đổi → xác nhận cập nhật. Hồ sơ được đối chiếu bằng Mã ý tưởng; không tự xóa hồ sơ hoặc nhập quyền duyệt.',dialog);
+  el('p','Xem trước → kiểm tra các thay đổi → xác nhận cập nhật. Nội dung được đối chiếu bằng Mã ý tưởng; không tự xóa nội dung hoặc nhập quyền duyệt.',dialog);
   const status=el('p','',dialog);status.setAttribute('role','status');
   const actions=el('div','',dialog);actions.style='display:flex;gap:10px;flex-wrap:wrap';
   const readBtn=el('button','Đọc lại dữ liệu Sheet',actions),fileLabel=el('label','Hoặc chọn bản xuất từ Sheet ',actions),file=el('input','',fileLabel);file.type='file';file.accept='.json';file.style='font-size:13px';
@@ -23,7 +23,7 @@ window.MasterSync=(()=>{
    for(const e of p.skipped)el('p',`Dòng ${e.row}: ${e.reason}`,body);
    for(const a of p.actions){const box=el('details','',body);box.style='border-top:1px solid #c9d9d1;padding:12px 0';box.open=a.status!=='unchanged';
     el('summary',`Dòng ${a.row} · ${a.ideaId} → ${a.recordId} · ${{create:'TẠO MỚI',update:'CẬP NHẬT',unchanged:'Không đổi'}[a.status]} · ${a.title}`,box);
-    if(a.linking)el('p','Sẽ liên kết dòng Sheet với hồ sơ đã có theo Mã hồ sơ Hub.',box);
+    if(a.linking)el('p','Sẽ liên kết dòng Sheet với nội dung đã có theo Mã hồ sơ Hub.',box);
     for(const w of a.warnings)el('p',w,box).style.color='#9a5b00';
     for(const c of a.changes)el('p',`${c.field}: ${c.before||'(trống)'} → ${c.after||'(trống)'}`,box).style='white-space:pre-wrap;overflow-wrap:anywhere';
     if(a.extraChanges.length){el('strong','Thông tin Sheet được ghi nhận:',box);for(const c of a.fieldChanges||[])el('p',`${c.field}: ${c.before||'(trống)'} → ${c.after||'(trống)'}`,box).style='white-space:pre-wrap;overflow-wrap:anywhere';}
@@ -45,10 +45,10 @@ window.MasterSync=(()=>{
   commit.onclick=async()=>{if(commit.disabled||busy)return;busy=true;commit.disabled=true;readBtn.disabled=true;file.disabled=true;
    try{if(peer){status.textContent='Kiểm tra Sheet lần cuối…';const fresh=await readFresh();if(JSON.stringify({headers:fresh.headers,rows:fresh.rows})!==JSON.stringify({headers:snapshot.headers,rows:snapshot.rows})){snapshot=fresh;remember();busy=false;await showPreview();throw Error('Sheet đã đổi sau khi xem trước. Hãy kiểm tra và xác nhận lại danh sách mới.')}}
     status.textContent='Đang ghi dữ liệu…';const r=await api('/api/master/commit',{method:'PUT',body:JSON.stringify({snapshot,version:preview.version,hash:preview.hash,confirmed:true})});const result=await r.json();if(!r.ok)throw Error(result.error);
-    status.textContent=`Đã cập nhật thành công: ${result.counts.create} hồ sơ mới, ${result.counts.update} hồ sơ cập nhật. ${result.counts.unchanged} hồ sơ không đổi. ${new Date(result.at).toLocaleString('vi-VN')}`;
+    status.textContent=`Đã cập nhật thành công: ${result.counts.create} nội dung mới, ${result.counts.update} nội dung cập nhật. ${result.counts.unchanged} nội dung không đổi. ${new Date(result.at).toLocaleString('vi-VN')}`;
     preview=null;confirm.checked=false;try{sessionStorage.removeItem(SLOT)}catch{}
     if(peer&&!peer.closed)peer.postMessage({type:'abk-master-done',nonce,receipts:result.receipts,counts:result.counts},peerOrigin);
-    try{await reload()}catch{status.textContent+=' Hồ sơ đã lưu, nhưng chưa tải lại giao diện. Hãy tải lại Hub.'}
+    try{await reload()}catch{status.textContent+=' Nội dung đã lưu, nhưng chưa tải lại giao diện. Hãy tải lại Hub.'}
    }catch(e){status.textContent='Chưa xác nhận cập nhật: '+e.message+' Nếu kết nối bị ngắt, đọc lại Sheet để đối soát; không tạo thêm mã ý tưởng.';confirm.checked=false;preview=null;}
    finally{busy=false;readBtn.disabled=false;file.disabled=false;commit.disabled=true}
   };
